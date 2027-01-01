@@ -56,6 +56,15 @@ Download the latest release for your platform:
 4. **Hover** over it to see Quick Mode
 5. Visit **Settings** (last tab) to customize everything
 
+### KDE Plasma on Wayland
+
+For an experimental top-panel overlay, launch Ripple with
+`RIPPLE_PLASMA_OVERLAY=1 ripple --ozone-platform=x11`. The overlay uses
+XWayland. In free positioning mode, set **Position Y** to **0 px** to place
+the Island at the physical top edge. The panel receives clicks outside the
+Island, including its transparent corners. Launch without the environment
+variable to return to the standard window.
+
 ---
 
 ## How to Use

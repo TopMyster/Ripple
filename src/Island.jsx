@@ -1175,7 +1175,8 @@ export default function Island() {
     if (!element) return;
 
     const bounds = element.getBoundingClientRect();
-    const padding = 28;
+    const overlay = window.electronAPI.plasmaOverlay;
+    const padding = overlay ? 0 : 28;
     const x = Math.max(0, Math.floor(bounds.left - padding));
     const y = Math.max(0, Math.floor(bounds.top - padding));
     const right = Math.min(window.innerWidth, Math.ceil(bounds.right + padding));
@@ -1186,12 +1187,14 @@ export default function Island() {
       width: right - x,
       height: bottom - y,
       scaleFactor: window.devicePixelRatio || 1,
+      radius: overlay ? parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0 : 0,
     };
 
     if (rect.width <= 0 || rect.height <= 0) return;
     const previous = lastWindowShapeRef.current;
     if (previous && previous.x === rect.x && previous.y === rect.y &&
-        previous.width === rect.width && previous.height === rect.height) return;
+        previous.width === rect.width && previous.height === rect.height &&
+        previous.radius === rect.radius && previous.scaleFactor === rect.scaleFactor) return;
 
     lastWindowShapeRef.current = rect;
     window.electronAPI.setWindowInputShape(rect);
