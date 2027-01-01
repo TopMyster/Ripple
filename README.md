@@ -56,6 +56,15 @@ Download the latest release for your platform:
 4. **Hover** over it to see Quick Mode
 5. Visit **Settings** (last tab) to customize everything
 
+### KDE Plasma on Wayland
+
+With XWayland available, Ripple uses an unmanaged overlay. In free positioning
+mode, set **Position Y** to **0 px** to place the Island at the top edge of the
+display. The panel should still receive clicks outside the Island, including
+its transparent corners. If you encounter focus or stacking problems, start
+Ripple with `RIPPLE_PLASMA_OVERLAY=0` to use its usual managed window.
+Other desktops keep the existing window behavior.
+
 ---
 
 ## How to Use

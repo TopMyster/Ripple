@@ -1,5 +1,6 @@
 "use strict";
 import x11Module from "x11";
+import { islandShape, placeOverlay, prepareOverlay, usePlasmaOverlay } from "./plasmaOverlay.mjs";
 
 const {
   app,
@@ -15,6 +16,8 @@ const path = require("node:path");
 const { createRequire } = require("node:module");
 const fs = require("fs");
 
+const plasmaOverlay = usePlasmaOverlay(process.platform, process.env);
+if (plasmaOverlay) app.commandLine.appendSwitch("ozone-platform", "x11");
 if (process.platform === "linux") {
   app.commandLine.appendSwitch("enable-transparent-visuals");
 }
@@ -94,13 +97,18 @@ const applyLinuxInputShape = (rect) => {
     Math.ceil(height * scaleFactor),
   ];
 
+  if (plasmaOverlay && !mainWindowInputShapeReady && !inputShapeCheckPending) {
+    const display = screen.getAllDisplays().find(d => d.id === activeDisplayId);
+    prepareOverlay(x11Display.client, windowId, display || screen.getPrimaryDisplay());
+  }
+
   x11Shape.Rectangles(
     x11Shape.Op.Set,
     x11Shape.Kind.Input,
     windowId,
     0,
     0,
-    [inputRect],
+    plasmaOverlay ? islandShape(inputRect, rect.radius * scaleFactor) : [inputRect],
     x11Shape.Ordering.Unsorted,
   );
 
@@ -113,11 +121,11 @@ const applyLinuxInputShape = (rect) => {
       return;
     }
 
-    const actual = result.rectangles?.[0];
+    const actual = result.rectangles;
     const bounds = mainWindow?.getBounds();
     const scale = rect.scaleFactor || 1;
-    if (!actual || !bounds ||
-        actual[2] >= bounds.width * scale || actual[3] >= bounds.height * scale) {
+    if (!actual?.length || !bounds || actual.some(r =>
+        r[2] >= bounds.width * scale || r[3] >= bounds.height * scale)) {
       console.error("Linux window input shape still covers the full window:", result.rectangles);
       return;
     }
@@ -498,6 +506,10 @@ ipcMain.handle("set-display", (event, displayId) => {
     const isLinux = process.platform === "linux";
 
     mainWindow.setBounds({ x, y, width, height });
+    if (plasmaOverlay && mainWindowInputShapeReady) {
+      const id = mainWindow.getNativeWindowHandle().readUInt32LE(0);
+      placeOverlay(x11Display.client, id, targetDisplay);
+    }
     if (!isLinux) {
       // Avoid setFullScreen to prevent covering taskbars and causing focus issues
       // mainWindow.setFullScreen(true);
@@ -632,6 +644,7 @@ const createWindow = () => {
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       devTools: false,
+      ...(plasmaOverlay ? { additionalArguments: ["--ripple-plasma-overlay"] } : {}),
     },
     show: !isLinux,
   });

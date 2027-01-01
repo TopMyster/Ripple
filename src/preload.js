@@ -21,5 +21,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   updateWindowPosition: (xPerc, yPx) => ipcRenderer.invoke('update-window-position', xPerc, yPx),
   setAutoLaunch: (enable) => process.platform !== 'darwin' ? ipcRenderer.invoke('set-auto-launch', enable) : Promise.resolve(),
   focusWindow: () => ipcRenderer.invoke('focus-window'),
+  plasmaOverlay: process.argv.includes("--ripple-plasma-overlay"),
   platform: process.platform
 });
