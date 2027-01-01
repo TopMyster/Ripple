@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { usePlasmaOverlay, islandShape, prepareOverlay } from "../src/plasmaOverlay.mjs";
+import { usePlasmaOverlay, islandShape, prepareOverlay, placeOverlay } from "../src/plasmaOverlay.mjs";
 
 const enabled = (platform, env) => usePlasmaOverlay(platform, env, ["--ozone-platform=x11"]);
 
 test("only KDE Wayland with XWayland gets an unmanaged window", () => {
-  const env = { XDG_CURRENT_DESKTOP: "KDE", XDG_SESSION_TYPE: "wayland", DISPLAY: ":1" };
+  const env = { RIPPLE_PLASMA_OVERLAY: "1", XDG_CURRENT_DESKTOP: "KDE", XDG_SESSION_TYPE: "wayland", DISPLAY: ":1" };
   assert.ok(enabled("linux", env));
   assert.ok(enabled("linux", {
     ...env, XDG_SESSION_TYPE: "", WAYLAND_DISPLAY: "wayland-0", XDG_CURRENT_DESKTOP: "foo:Plasma",
@@ -15,6 +15,7 @@ test("only KDE Wayland with XWayland gets an unmanaged window", () => {
     { XDG_SESSION_TYPE: "x11", WAYLAND_DISPLAY: "stale" },
     { DISPLAY: "" },
     { RIPPLE_PLASMA_OVERLAY: "0" },
+    { RIPPLE_PLASMA_OVERLAY: undefined },
   ]) assert.equal(enabled("linux", { ...env, ...change }), false);
   assert.equal(enabled("win32", env), false);
 });
@@ -50,7 +51,21 @@ test("only the island intercepts pointer input, including rounded corners", () =
 });
 
 test("a native Wayland launch never receives XWayland overlay calls", () => {
-  const env = { XDG_CURRENT_DESKTOP: "KDE", XDG_SESSION_TYPE: "wayland", DISPLAY: ":1" };
+  const env = { RIPPLE_PLASMA_OVERLAY: "1", XDG_CURRENT_DESKTOP: "KDE", XDG_SESSION_TYPE: "wayland", DISPLAY: ":1" };
   assert.equal(usePlasmaOverlay("linux", env, ["ripple"]), false);
   assert.equal(usePlasmaOverlay("linux", env, ["ripple", "--ozone-platform=wayland"]), false);
+});
+
+test("switch displays without applying the panel offset or remapping", () => {
+  const positions = [];
+  const client = { ConfigureWindow: (id, bounds) => positions.push([id, bounds]) };
+  for (const x of [0, 800, 0]) {
+    placeOverlay(client, 7, {
+      bounds: { x, y: 0, width: 800, height: 600 },
+      workArea: { x, y: 40, width: 800, height: 560 },
+      scaleFactor: 1,
+    });
+  }
+  assert.deepEqual(positions.map(([id, b]) => [id, b.x, b.y]),
+    [[7, 0, 0], [7, 800, 0], [7, 0, 0]]);
 });

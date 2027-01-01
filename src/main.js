@@ -1,6 +1,6 @@
 "use strict";
 import x11Module from "x11";
-import { islandShape, placeOverlay, prepareOverlay, usePlasmaOverlay, plasmaWayland } from "./plasmaOverlay.mjs";
+import { islandShape, placeOverlay, prepareOverlay, usePlasmaOverlay } from "./plasmaOverlay.mjs";
 
 const {
   app,
@@ -572,7 +572,7 @@ Type=Application
 Version=1.0
 Name=Ripple
 Comment=Ripple Desktop Assistant
-Exec="${app.getPath("exe")}"${plasmaWayland(process.platform, process.env) ? " --ozone-platform=x11" : ""}\nIcon=${getIconPath()}
+Exec="${app.getPath("exe")}"${plasmaOverlay ? " --ozone-platform=x11" : ""}\nIcon=${getIconPath()}
 Terminal=false
 `;
         fs.writeFileSync(desktopFilePath, desktopFileContent);
