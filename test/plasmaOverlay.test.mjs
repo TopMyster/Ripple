@@ -1,11 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { xwaylandRestartArgs, usePlasmaOverlay, islandShape, prepareOverlay } from "../src/plasmaOverlay.mjs";
+import { usePlasmaOverlay, islandShape, prepareOverlay } from "../src/plasmaOverlay.mjs";
+
+const enabled = (platform, env) => usePlasmaOverlay(platform, env, ["--ozone-platform=x11"]);
 
 test("only KDE Wayland with XWayland gets an unmanaged window", () => {
   const env = { XDG_CURRENT_DESKTOP: "KDE", XDG_SESSION_TYPE: "wayland", DISPLAY: ":1" };
-  assert.ok(usePlasmaOverlay("linux", env));
-  assert.ok(usePlasmaOverlay("linux", {
+  assert.ok(enabled("linux", env));
+  assert.ok(enabled("linux", {
     ...env, XDG_SESSION_TYPE: "", WAYLAND_DISPLAY: "wayland-0", XDG_CURRENT_DESKTOP: "foo:Plasma",
   }));
   for (const change of [
@@ -13,8 +15,8 @@ test("only KDE Wayland with XWayland gets an unmanaged window", () => {
     { XDG_SESSION_TYPE: "x11", WAYLAND_DISPLAY: "stale" },
     { DISPLAY: "" },
     { RIPPLE_PLASMA_OVERLAY: "0" },
-  ]) assert.equal(usePlasmaOverlay("linux", { ...env, ...change }), false);
-  assert.equal(usePlasmaOverlay("win32", env), false);
+  ]) assert.equal(enabled("linux", { ...env, ...change }), false);
+  assert.equal(enabled("win32", env), false);
 });
 
 test("use the physical origin before mapping, ignoring the panel work area", () => {
@@ -47,12 +49,8 @@ test("only the island intercepts pointer input, including rounded corners", () =
   }
 });
 
-test("both Plasma modes need X11 input shaping and restart at most once", () => {
+test("a native Wayland launch never receives XWayland overlay calls", () => {
   const env = { XDG_CURRENT_DESKTOP: "KDE", XDG_SESSION_TYPE: "wayland", DISPLAY: ":1" };
-  const argv = ["ripple", "--ozone-platform=wayland", "--example"];
-  const args = xwaylandRestartArgs("linux", env, argv);
-  assert.deepEqual(args, ["--ozone-platform=x11", "--example"]);
-  assert.equal(xwaylandRestartArgs("linux", env, ["ripple", ...args]), null);
-  assert.deepEqual(xwaylandRestartArgs("linux", { ...env, RIPPLE_PLASMA_OVERLAY: "0" }, argv), args);
-  assert.equal(xwaylandRestartArgs("linux", { ...env, XDG_CURRENT_DESKTOP: "GNOME" }, argv), null);
+  assert.equal(usePlasmaOverlay("linux", env, ["ripple"]), false);
+  assert.equal(usePlasmaOverlay("linux", env, ["ripple", "--ozone-platform=wayland"]), false);
 });

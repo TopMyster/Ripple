@@ -1,6 +1,6 @@
 "use strict";
 import x11Module from "x11";
-import { islandShape, placeOverlay, prepareOverlay, usePlasmaOverlay, xwaylandRestartArgs } from "./plasmaOverlay.mjs";
+import { islandShape, placeOverlay, prepareOverlay, usePlasmaOverlay, plasmaWayland } from "./plasmaOverlay.mjs";
 
 const {
   app,
@@ -16,14 +16,9 @@ const path = require("node:path");
 const { createRequire } = require("node:module");
 const fs = require("fs");
 
-const plasmaOverlay = usePlasmaOverlay(process.platform, process.env);
-// Ozone has already selected its backend by the time main.js runs. Forge
-// supplies this flag in development. A packaged launch may need one restart.
-const restartArgs = xwaylandRestartArgs(process.platform, process.env, process.argv);
-if (restartArgs) {
-  app.relaunch({ args: restartArgs });
-  app.exit(0);
-}
+// Electron selects Ozone before main.js. The Linux launchers supply the
+// X11 switch. Never treat a native Wayland handle as an XWayland overlay.
+const plasmaOverlay = usePlasmaOverlay(process.platform, process.env, process.argv);
 if (process.platform === "linux") {
   app.commandLine.appendSwitch("enable-transparent-visuals");
 }
@@ -577,7 +572,7 @@ Type=Application
 Version=1.0
 Name=Ripple
 Comment=Ripple Desktop Assistant
-Exec="${app.getPath("exe")}"\nIcon=${getIconPath()}
+Exec="${app.getPath("exe")}"${plasmaWayland(process.platform, process.env) ? " --ozone-platform=x11" : ""}\nIcon=${getIconPath()}
 Terminal=false
 `;
         fs.writeFileSync(desktopFilePath, desktopFileContent);

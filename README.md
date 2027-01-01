@@ -58,7 +58,9 @@ Download the latest release for your platform:
 
 ### KDE Plasma on Wayland
 
-With XWayland available, Ripple uses an unmanaged overlay. In free positioning
+Ripple uses an unmanaged overlay with XWayland. The desktop launchers pass
+`--ozone-platform=x11` automatically. Include that flag when starting Ripple
+from a terminal. No automatic restart is needed. In free positioning
 mode, set **Position Y** to **0 px** to place the Island at the top edge of the
 display. The panel should still receive clicks outside the Island, including
 its transparent corners. If you encounter focus or stacking problems, start

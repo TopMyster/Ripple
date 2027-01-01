@@ -1,6 +1,6 @@
 // Ripple uses X11 ShapeInput on Linux. On Plasma Wayland use that same
 // XWayland window as an unmanaged overlay instead of a work-area client.
-function plasmaWayland(platform, env) {
+export function plasmaWayland(platform, env) {
   const desktops = (env.XDG_CURRENT_DESKTOP || "").toLowerCase().split(":");
   const wayland = env.XDG_SESSION_TYPE
     ? env.XDG_SESSION_TYPE === "wayland"
@@ -9,13 +9,9 @@ function plasmaWayland(platform, env) {
     (desktops.includes("kde") || desktops.includes("plasma"));
 }
 
-export function usePlasmaOverlay(platform, env) {
-  return plasmaWayland(platform, env) && env.RIPPLE_PLASMA_OVERLAY !== "0";
-}
-
-export function xwaylandRestartArgs(platform, env, argv) {
-  if (!plasmaWayland(platform, env) || argv.includes("--ozone-platform=x11")) return null;
-  return ["--ozone-platform=x11", ...argv.slice(1).filter(arg => !arg.startsWith("--ozone-platform="))];
+export function usePlasmaOverlay(platform, env, argv) {
+  return plasmaWayland(platform, env) && env.RIPPLE_PLASMA_OVERLAY !== "0" &&
+    argv.includes("--ozone-platform=x11");
 }
 
 export function placeOverlay(client, id, display) {
