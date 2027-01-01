@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { usePlasmaOverlay, islandShape, prepareOverlay } from "../src/plasmaOverlay.mjs";
+import { xwaylandRestartArgs, usePlasmaOverlay, islandShape, prepareOverlay } from "../src/plasmaOverlay.mjs";
 
 test("only KDE Wayland with XWayland gets an unmanaged window", () => {
   const env = { XDG_CURRENT_DESKTOP: "KDE", XDG_SESSION_TYPE: "wayland", DISPLAY: ":1" };
@@ -45,4 +45,14 @@ test("only the island intercepts pointer input, including rounded corners", () =
   for (const [x, y] of [[200, 0], [379, 31], [199, 16], [380, 16], [280, 32]]) {
     assert.equal(hit(x, y), false);
   }
+});
+
+test("both Plasma modes need X11 input shaping and restart at most once", () => {
+  const env = { XDG_CURRENT_DESKTOP: "KDE", XDG_SESSION_TYPE: "wayland", DISPLAY: ":1" };
+  const argv = ["ripple", "--ozone-platform=wayland", "--example"];
+  const args = xwaylandRestartArgs("linux", env, argv);
+  assert.deepEqual(args, ["--ozone-platform=x11", "--example"]);
+  assert.equal(xwaylandRestartArgs("linux", env, ["ripple", ...args]), null);
+  assert.deepEqual(xwaylandRestartArgs("linux", { ...env, RIPPLE_PLASMA_OVERLAY: "0" }, argv), args);
+  assert.equal(xwaylandRestartArgs("linux", { ...env, XDG_CURRENT_DESKTOP: "GNOME" }, argv), null);
 });

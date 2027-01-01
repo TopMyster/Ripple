@@ -1,6 +1,6 @@
 "use strict";
 import x11Module from "x11";
-import { islandShape, placeOverlay, prepareOverlay, usePlasmaOverlay } from "./plasmaOverlay.mjs";
+import { islandShape, placeOverlay, prepareOverlay, usePlasmaOverlay, xwaylandRestartArgs } from "./plasmaOverlay.mjs";
 
 const {
   app,
@@ -17,7 +17,13 @@ const { createRequire } = require("node:module");
 const fs = require("fs");
 
 const plasmaOverlay = usePlasmaOverlay(process.platform, process.env);
-if (plasmaOverlay) app.commandLine.appendSwitch("ozone-platform", "x11");
+// Ozone has already selected its backend by the time main.js runs. Forge
+// supplies this flag in development. A packaged launch may need one restart.
+const restartArgs = xwaylandRestartArgs(process.platform, process.env, process.argv);
+if (restartArgs) {
+  app.relaunch({ args: restartArgs });
+  app.exit(0);
+}
 if (process.platform === "linux") {
   app.commandLine.appendSwitch("enable-transparent-visuals");
 }
@@ -72,7 +78,7 @@ const showMainWindow = () => {
     true,
     process.platform === "linux" ? "screen-saver" : "pop-up-menu",
   );
-  mainWindow.focus();
+  if (!plasmaOverlay) mainWindow.focus();
   moveWindowToNotch();
 };
 
@@ -438,10 +444,17 @@ ipcMain.handle('debug-get-system-media-raw', async () => {
   });
 });
 
-ipcMain.handle("focus-window", () => {
-  if (mainWindow) {
-    mainWindow.focus();
+ipcMain.handle("focus-window", (event) => {
+  if (!mainWindow || event.sender !== mainWindow.webContents) return;
+  if (plasmaOverlay && x11Display && mainWindow.isVisible()) {
+    // Unmanaged windows are skipped by KWin's normal click-to-focus path.
+    // Request keyboard input only after a pointer press inside ShapeInput.
+    const id = mainWindow.getNativeWindowHandle().readUInt32LE(0);
+    x11Display.client.SetInputFocus(id, 1); // Revert to PointerRoot on unmap.
+    mainWindow.webContents.focus();
+    return;
   }
+  mainWindow.focus();
 });
 
 ipcMain.handle("open-external", async (event, url) => {
